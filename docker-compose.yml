@@ -82,7 +82,11 @@ services:
       SQL_STATEMENT_TIMEOUT_MS: "15000"
       SQL_MAX_RETRIES: "2"
       PROMPT_VERSION: v1
-      USE_LLM_INTENT: "1"
+      USE_LLM_INTENT: "0"
+      OLLAMA_NUM_CTX: "4096"
+      OLLAMA_NUM_PREDICT: "256"
+      OLLAMA_KEEP_ALIVE: "30m"
+      SQL_FEWSHOT_COUNT: "3"
     depends_on:
       postgres:
         condition: service_healthy

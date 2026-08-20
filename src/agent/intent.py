@@ -224,24 +224,34 @@ def heuristic_intent(message: str, state: ConversationState) -> IntentResult:
     return IntentResult(intent="refine", slots=slots)
 
 
+# Intents heuristics handle well — skip a second LLM round-trip
+_CONFIDENT_HEURISTIC = {
+    "refuse",
+    "clarify",
+    "clarify_answer",
+    "correct",
+    "follow_up",
+    "topic_change",
+    "refine",
+}
+
+
 def classify_intent(
     message: str,
     state: ConversationState,
     llm: LLMClient | None = None,
     use_llm: bool = True,
 ) -> IntentResult:
-    # Always run heuristics for refuse / clarify_answer fast path
+    """Prefer heuristics. Only call the LLM when use_llm and intent is ambiguous."""
     base = heuristic_intent(message, state)
-    if base.intent in {"refuse", "clarify", "clarify_answer"} and not use_llm:
+    if base.intent == "refuse" or state.pending_clarification:
         return base
-    if base.intent == "refuse":
+    if base.intent in _CONFIDENT_HEURISTIC:
         return base
-    if state.pending_clarification:
-        return base
-
     if not use_llm or llm is None:
         return base
 
+    # Ambiguous "new" questions only — still one LLM call max for intent
     system = load_prompt("intent.txt")
     user = (
         f"CURRENT_STATE:\n{state.to_json()}\n\n"
@@ -249,7 +259,7 @@ def classify_intent(
         "Respond with JSON only."
     )
     try:
-        raw = llm.complete(system=system, user=user, temperature=0.0)
+        raw = llm.complete(system=system, user=user, temperature=0.0, num_predict=128)
         data = _extract_json(raw) or {}
         intent = str(data.get("intent") or base.intent)
         slots = data.get("slots") or base.slots

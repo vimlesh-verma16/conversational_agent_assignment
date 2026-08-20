@@ -23,7 +23,7 @@ def get_agent() -> Agent:
     if "agent" not in st.session_state:
         st.session_state.agent = Agent(
             llm=LLMClient(),
-            use_llm_intent=os.environ.get("USE_LLM_INTENT", "1") == "1",
+            use_llm_intent=os.environ.get("USE_LLM_INTENT", "0") == "1",
         )
     return st.session_state.agent
 

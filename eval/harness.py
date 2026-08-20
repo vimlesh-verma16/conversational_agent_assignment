@@ -99,7 +99,7 @@ def run() -> None:
     failures = []
 
     skip_baseline = os.environ.get("SKIP_BASELINE", "0") == "1"
-    use_llm_intent = os.environ.get("USE_LLM_INTENT", "1") == "1"
+    use_llm_intent = os.environ.get("USE_LLM_INTENT", "0") == "1"
 
     for conv in conversations:
         agent = Agent(llm=llm, use_llm_intent=use_llm_intent)

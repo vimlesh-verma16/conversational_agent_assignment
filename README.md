@@ -203,7 +203,20 @@ Gold SQL in `eval/conversations/` was authored manually against the schema and d
 - Destructive request → blocked  
 - `python -m eval.harness` running  
 
+## Latency tips
+
+Each turn previously could call the LLM **twice** (intent + SQL). Defaults now:
+
+- `USE_LLM_INTENT=0` — heuristics handle follow-up / correct / refuse / clarify (one SQL LLM call)
+- `OLLAMA_NUM_CTX=4096` — smaller context than the model max (faster prefill)
+- `OLLAMA_NUM_PREDICT=256` — stop after a short SQL answer
+- `OLLAMA_KEEP_ALIVE=30m` — keep weights loaded in RAM
+- `SQL_FEWSHOT_COUNT=3` — fewer examples in the prompt
+
+Warm the model once: `python scripts/test_ollama.py` then ask questions.
+
 ## Troubleshooting
+
 
 | Issue | Fix |
 |-------|-----|

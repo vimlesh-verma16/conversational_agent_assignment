@@ -70,14 +70,18 @@ class Agent:
     def __init__(
         self,
         llm: LLMClient | None = None,
-        use_llm_intent: bool = True,
+        use_llm_intent: bool | None = None,
         database_url: str | None = None,
     ) -> None:
         self.llm = llm or LLMClient()
+        # Default OFF: heuristics cover follow-up/correct/refuse; saves a full LLM round-trip
+        if use_llm_intent is None:
+            use_llm_intent = os.environ.get("USE_LLM_INTENT", "0") == "1"
         self.use_llm_intent = use_llm_intent
         self.database_url = database_url
         self.state = ConversationState()
         self.max_retries = int(os.environ.get("SQL_MAX_RETRIES", "2"))
+        self.max_fewshots = int(os.environ.get("SQL_FEWSHOT_COUNT", "3"))
 
     def reset(self) -> None:
         self.state = ConversationState()
@@ -245,20 +249,38 @@ class Agent:
             intent=intent.intent,
         )
 
+    def _fewshot_excerpt(self) -> str:
+        """Use first N examples only to cut prompt tokens / prefill time."""
+        full = load_prompt("fewshot_sql.txt").strip()
+        if self.max_fewshots <= 0:
+            return ""
+        parts = full.split("\n\nExample ")
+        if len(parts) == 1:
+            return full
+        # parts[0] starts with "Example 1..."; rest are "2...", "3..."
+        n = min(self.max_fewshots, len(parts))
+        chosen = [parts[0]] + [f"Example {p}" for p in parts[1:n]]
+        return "\n\n".join(chosen)
+
     def _generate_sql(self, user_message: str) -> tuple[str, int, int]:
         system = load_prompt("system_sql.txt")
-        fewshot = load_prompt("fewshot_sql.txt")
+        fewshot = self._fewshot_excerpt()
         schema = get_schema_digest()
+        last_sql = self.state.last_sql or "(none)"
+        # Keep last_sql short in prompt
+        if len(last_sql) > 800:
+            last_sql = last_sql[:800] + "…"
         user = (
             f"{fewshot}\n\n"
             f"SCHEMA:\n{schema}\n\n"
-            f"CONVERSATION_SLOTS:\n{_slots_to_nl(self.state)}\n\n"
-            f"LAST_SQL:\n{self.state.last_sql or '(none)'}\n\n"
-            f"USER_QUESTION:\n{user_message}\n\n"
-            "Write the SQL for the CURRENT user question using conversation slots "
-            "for reference resolution. SQL only:"
+            f"SLOTS: {_slots_to_nl(self.state)}\n"
+            f"LAST_SQL:\n{last_sql}\n\n"
+            f"QUESTION: {user_message}\n\n"
+            "Return one PostgreSQL SELECT only."
         )
-        resp = self.llm.complete_detailed(system=system, user=user, temperature=0.0)
+        resp = self.llm.complete_detailed(
+            system=system, user=user, temperature=0.0, num_predict=256
+        )
         return resp.text, resp.prompt_tokens, resp.completion_tokens
 
     def _repair_sql(self, question: str, bad_sql: str, error: str) -> tuple[str, int, int]:
@@ -269,5 +291,7 @@ class Agent:
             error=error,
             schema_digest=get_schema_digest(),
         )
-        resp = self.llm.complete_detailed(system=system, user=user, temperature=0.0)
+        resp = self.llm.complete_detailed(
+            system=system, user=user, temperature=0.0, num_predict=256
+        )
         return resp.text, resp.prompt_tokens, resp.completion_tokens
