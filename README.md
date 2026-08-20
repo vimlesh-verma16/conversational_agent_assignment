@@ -228,6 +228,7 @@ python -m eval.harness
 
 - **16** labelled conversations under [`eval/conversations/`](eval/conversations/) (3–5 turns, gold SQL or `clarify`/`refuse` actions)  
 - **Execution accuracy** — compare result sets (order/alias insensitive), not SQL strings  
+- **Live terminal logs** — per-turn PASS/FAIL with reason, got vs gold SQL, and traceback on exceptions (flushed so progress shows during long LLM calls)  
 - Reports: per-turn accuracy, full-conversation accuracy, category breakdown, **baseline zero-shot vs full system**, latency p50/p95, tokens/turn, failure analysis  
 - Output: [`eval/REPORT.md`](eval/REPORT.md)  
 

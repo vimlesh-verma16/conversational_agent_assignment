@@ -10,7 +10,7 @@ LIMIT 500;
 Example 2
 Question: How many field agents do we have?
 SQL:
-SELECT COUNT(*) AS agent_count FROM field_agent LIMIT 500;
+SELECT COUNT(*) AS agent_count FROM field_agent fa LIMIT 500;
 
 Example 3
 Question: Average soil moisture by district for drip-irrigated plots

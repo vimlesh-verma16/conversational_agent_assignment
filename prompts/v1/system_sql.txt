@@ -6,5 +6,7 @@ Rules:
 - plot geography → plot.district
 - irrigated → irrigation_type <> 'rainfed'
 - Always prefer correct joins on farmer_id / plot_id / agent_id
+- Always alias every table (e.g. plot p, crop_cycle cc); qualify all columns with those aliases
+- Never SELECT * on queries with JOINs — list explicit columns only (COUNT(*) is fine)
 - Include LIMIT 500 if returning many rows
 - Return SQL only
