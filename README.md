@@ -25,8 +25,23 @@ Fill in the exact laptop/GPU you used when submitting.
 6. **Execute** — psycopg; on error, bounded repair loop (max 2)
 
 ```
-UI (Streamlit) → Agent → Intent/State → Prompts → Ollama → Guardrails → Postgres
+UI (Streamlit) → Agent → Intent/State → Prompts → Ollama → Guardrails → Postgres (readonly)
+                     ↘ after each turn → chat_session / chat_turn (writable DATABASE_URL)
 ```
+
+## Chat history (Postgres)
+
+Sessions are stored per **User ID** (sidebar field, default `local`):
+
+| Table | Purpose |
+|-------|---------|
+| `chat_session` | `id` (UUID), `user_id`, `title`, timestamps |
+| `chat_turn` | each user input, assistant message, SQL, status, capped result rows, agent state snapshot |
+
+- **Writes** use `DATABASE_URL` (role `agri`).
+- **Text-to-SQL** still uses `READONLY_DATABASE_URL` (`app_readonly`) — SELECT only on agri domain tables.
+- Apply tables: `python db/seed.py` (or fresh `docker compose` init includes `03_chat_history.sql`).
+- In the UI: set User ID → ask questions → reopen a session from **History** in the sidebar.
 
 ## Prerequisites
 

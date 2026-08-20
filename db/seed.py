@@ -55,7 +55,10 @@ def load_xlsx(name: str) -> pd.DataFrame:
 def ensure_schema(conn: psycopg.Connection) -> None:
     schema = (ROOT / "db" / "schema.sql").read_text(encoding="utf-8")
     readonly = (ROOT / "db" / "init-readonly.sql").read_text(encoding="utf-8")
+    chat_history = (ROOT / "db" / "chat_history.sql").read_text(encoding="utf-8")
     with conn.cursor() as cur:
+        # pgcrypto / gen_random_uuid on Postgres 13+ is in pgcatalog; ensure extension if needed
+        cur.execute('CREATE EXTENSION IF NOT EXISTS "pgcrypto"')
         cur.execute(
             """
             SELECT COUNT(*) FROM information_schema.tables
@@ -66,6 +69,13 @@ def ensure_schema(conn: psycopg.Connection) -> None:
         if not exists:
             cur.execute(schema)
         cur.execute(readonly)
+        cur.execute(chat_history)
+        # History tables: SELECT for readonly (optional visibility); no INSERT/UPDATE
+        try:
+            cur.execute("GRANT SELECT ON chat_session, chat_turn TO app_readonly")
+            cur.execute("GRANT SELECT ON SEQUENCE chat_turn_id_seq TO app_readonly")
+        except Exception:
+            pass
     conn.commit()
 
 

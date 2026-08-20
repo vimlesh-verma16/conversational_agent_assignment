@@ -10,6 +10,7 @@ services:
     volumes:
       - ./db/schema.sql:/docker-entrypoint-initdb.d/01_schema.sql:ro
       - ./db/init-readonly.sql:/docker-entrypoint-initdb.d/02_readonly.sql:ro
+      - ./db/chat_history.sql:/docker-entrypoint-initdb.d/03_chat_history.sql:ro
       - pgdata:/var/lib/postgresql/data
     healthcheck:
       test: ["CMD-SHELL", "pg_isready -U agri -d agri"]
