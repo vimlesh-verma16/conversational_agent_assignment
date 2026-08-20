@@ -1,0 +1,21 @@
+{
+  "id": "conv_16_humidity_clarify_path",
+  "description": "Extra conversation covering humidity and agent coverage",
+  "turns": [
+    {
+      "user": "Average humidity readings for sprinkler plots",
+      "category": "first_turn",
+      "gold_sql": "SELECT AVG(sr.value) AS avg_humidity FROM sensor_reading sr JOIN plot p ON p.id = sr.plot_id WHERE sr.reading_type = 'humidity' AND p.irrigation_type = 'sprinkler'"
+    },
+    {
+      "user": "What about borewell?",
+      "category": "follow_up",
+      "gold_sql": "SELECT AVG(sr.value) AS avg_humidity FROM sensor_reading sr JOIN plot p ON p.id = sr.plot_id WHERE sr.reading_type = 'humidity' AND p.irrigation_type = 'borewell'"
+    },
+    {
+      "user": "Count field visits with outcome farmer_absent",
+      "category": "topic_change",
+      "gold_sql": "SELECT COUNT(*) AS n FROM field_visit WHERE outcome = 'farmer_absent'"
+    }
+  ]
+}

@@ -1,0 +1,21 @@
+{
+  "id": "conv_12_expected_vs_actual",
+  "description": "expected vs actual yield trap",
+  "turns": [
+    {
+      "user": "Average expected yield for sugarcane in rabi",
+      "category": "first_turn",
+      "gold_sql": "SELECT AVG(cc.expected_yield) AS avg_expected FROM crop_cycle cc WHERE cc.crop = 'sugarcane' AND cc.season = 'rabi' AND cc.expected_yield IS NOT NULL"
+    },
+    {
+      "user": "Now the average actual yield instead",
+      "category": "follow_up",
+      "gold_sql": "SELECT AVG(cc.actual_yield) AS avg_actual FROM crop_cycle cc WHERE cc.crop = 'sugarcane' AND cc.season = 'rabi' AND cc.actual_yield IS NOT NULL"
+    },
+    {
+      "user": "Limit to Tumkur plots",
+      "category": "follow_up",
+      "gold_sql": "SELECT AVG(cc.actual_yield) AS avg_actual FROM crop_cycle cc JOIN plot p ON p.id = cc.plot_id WHERE cc.crop = 'sugarcane' AND cc.season = 'rabi' AND p.district = 'Tumkur' AND cc.actual_yield IS NOT NULL"
+    }
+  ]
+}

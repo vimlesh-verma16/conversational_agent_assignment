@@ -1,0 +1,21 @@
+{
+  "id": "conv_10_soil",
+  "description": "Soil type aggregations",
+  "turns": [
+    {
+      "user": "How many plots have black cotton soil?",
+      "category": "first_turn",
+      "gold_sql": "SELECT COUNT(*) AS n FROM plot WHERE soil_type = 'black cotton'"
+    },
+    {
+      "user": "What about laterite?",
+      "category": "follow_up",
+      "gold_sql": "SELECT COUNT(*) AS n FROM plot WHERE soil_type = 'laterite'"
+    },
+    {
+      "user": "Break plot counts down by soil type in Hassan",
+      "category": "follow_up",
+      "gold_sql": "SELECT soil_type, COUNT(*) AS n FROM plot WHERE district = 'Hassan' GROUP BY soil_type ORDER BY soil_type"
+    }
+  ]
+}

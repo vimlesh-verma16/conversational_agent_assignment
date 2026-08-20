@@ -1,0 +1,43 @@
+Example 1
+Question: Average actual yield in Belgaum last kharif
+SQL:
+SELECT AVG(cc.actual_yield) AS avg_yield
+FROM crop_cycle cc
+JOIN plot p ON p.id = cc.plot_id
+WHERE p.district = 'Belgaum' AND cc.season = 'kharif' AND cc.actual_yield IS NOT NULL
+LIMIT 500;
+
+Example 2
+Question: How many field agents do we have?
+SQL:
+SELECT COUNT(*) AS agent_count FROM field_agent LIMIT 500;
+
+Example 3
+Question: Average soil moisture by district for drip-irrigated plots
+SQL:
+SELECT p.district, AVG(sr.value) AS avg_soil_moisture
+FROM sensor_reading sr
+JOIN plot p ON p.id = sr.plot_id
+WHERE sr.reading_type = 'soil_moisture' AND p.irrigation_type = 'drip'
+GROUP BY p.district
+ORDER BY p.district
+LIMIT 500;
+
+Example 4
+Question: Unacknowledged critical advisories
+SQL:
+SELECT a.id, a.plot_id, a.category, a.issued_at
+FROM advisory a
+WHERE a.severity = 'critical' AND a.acknowledged_at IS NULL
+LIMIT 500;
+
+Example 5
+Question: Field visits completed per agent
+SQL:
+SELECT fa.name, COUNT(*) AS completed_visits
+FROM field_visit fv
+JOIN field_agent fa ON fa.id = fv.agent_id
+WHERE fv.outcome = 'completed'
+GROUP BY fa.name
+ORDER BY completed_visits DESC
+LIMIT 500;

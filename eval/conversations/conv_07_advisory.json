@@ -1,0 +1,21 @@
+{
+  "id": "conv_07_advisory",
+  "description": "Advisory severity filters",
+  "turns": [
+    {
+      "user": "How many unacknowledged critical advisories are there?",
+      "category": "first_turn",
+      "gold_sql": "SELECT COUNT(*) AS n FROM advisory WHERE severity = 'critical' AND acknowledged_at IS NULL"
+    },
+    {
+      "user": "Only pest category",
+      "category": "follow_up",
+      "gold_sql": "SELECT COUNT(*) AS n FROM advisory WHERE severity = 'critical' AND acknowledged_at IS NULL AND category = 'pest'"
+    },
+    {
+      "user": "No, I meant disease, not pest",
+      "category": "correction",
+      "gold_sql": "SELECT COUNT(*) AS n FROM advisory WHERE severity = 'critical' AND acknowledged_at IS NULL AND category = 'disease'"
+    }
+  ]
+}

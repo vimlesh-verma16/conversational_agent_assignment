@@ -1,0 +1,14 @@
+.env
+.venv/
+venv/
+__pycache__/
+*.py[cod]
+.pytest_cache/
+.mypy_cache/
+.coverage
+htmlcov/
+pgdata/
+*.xlsx.bak
+data/pack.zip
+.DS_Store
+.streamlit/secrets.toml

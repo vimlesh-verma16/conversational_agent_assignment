@@ -1,0 +1,21 @@
+{
+  "id": "conv_09_irrigation_refine",
+  "description": "Refine irrigation filter",
+  "turns": [
+    {
+      "user": "Average actual yield in Raichur for cotton in kharif",
+      "category": "first_turn",
+      "gold_sql": "SELECT AVG(cc.actual_yield) AS avg_yield FROM crop_cycle cc JOIN plot p ON p.id = cc.plot_id WHERE p.district = 'Raichur' AND cc.crop = 'cotton' AND cc.season = 'kharif' AND cc.actual_yield IS NOT NULL"
+    },
+    {
+      "user": "Only rainfed plots",
+      "category": "follow_up",
+      "gold_sql": "SELECT AVG(cc.actual_yield) AS avg_yield FROM crop_cycle cc JOIN plot p ON p.id = cc.plot_id WHERE p.district = 'Raichur' AND cc.crop = 'cotton' AND cc.season = 'kharif' AND p.irrigation_type = 'rainfed' AND cc.actual_yield IS NOT NULL"
+    },
+    {
+      "user": "What about canal irrigation instead?",
+      "category": "correction",
+      "gold_sql": "SELECT AVG(cc.actual_yield) AS avg_yield FROM crop_cycle cc JOIN plot p ON p.id = cc.plot_id WHERE p.district = 'Raichur' AND cc.crop = 'cotton' AND cc.season = 'kharif' AND p.irrigation_type = 'canal' AND cc.actual_yield IS NOT NULL"
+    }
+  ]
+}

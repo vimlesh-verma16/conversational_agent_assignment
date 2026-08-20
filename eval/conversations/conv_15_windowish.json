@@ -1,0 +1,26 @@
+{
+  "id": "conv_15_windowish",
+  "description": "Ranking districts by yield",
+  "turns": [
+    {
+      "user": "Average actual yield by district for kharif",
+      "category": "first_turn",
+      "gold_sql": "SELECT p.district, AVG(cc.actual_yield) AS avg_yield FROM crop_cycle cc JOIN plot p ON p.id = cc.plot_id WHERE cc.season = 'kharif' AND cc.actual_yield IS NOT NULL GROUP BY p.district ORDER BY p.district"
+    },
+    {
+      "user": "Only irrigated plots",
+      "category": "follow_up",
+      "gold_sql": "SELECT p.district, AVG(cc.actual_yield) AS avg_yield FROM crop_cycle cc JOIN plot p ON p.id = cc.plot_id WHERE cc.season = 'kharif' AND p.irrigation_type <> 'rainfed' AND cc.actual_yield IS NOT NULL GROUP BY p.district ORDER BY p.district"
+    },
+    {
+      "user": "No, I meant summer, not kharif",
+      "category": "correction",
+      "gold_sql": "SELECT p.district, AVG(cc.actual_yield) AS avg_yield FROM crop_cycle cc JOIN plot p ON p.id = cc.plot_id WHERE cc.season = 'summer' AND p.irrigation_type <> 'rainfed' AND cc.actual_yield IS NOT NULL GROUP BY p.district ORDER BY p.district"
+    },
+    {
+      "user": "How many advisories have severity warning?",
+      "category": "topic_change",
+      "gold_sql": "SELECT COUNT(*) AS n FROM advisory WHERE severity = 'warning'"
+    }
+  ]
+}

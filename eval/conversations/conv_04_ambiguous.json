@@ -1,0 +1,22 @@
+{
+  "id": "conv_04_ambiguous",
+  "description": "Ambiguous yield then clarify season",
+  "turns": [
+    {
+      "user": "What is the average yield?",
+      "category": "ambiguous",
+      "expected_action": "clarify",
+      "gold_sql": null
+    },
+    {
+      "user": "rabi",
+      "category": "follow_up",
+      "gold_sql": "SELECT AVG(cc.actual_yield) AS avg_yield FROM crop_cycle cc WHERE cc.season = 'rabi' AND cc.actual_yield IS NOT NULL"
+    },
+    {
+      "user": "Filter to Belgaum",
+      "category": "follow_up",
+      "gold_sql": "SELECT AVG(cc.actual_yield) AS avg_yield FROM crop_cycle cc JOIN plot p ON p.id = cc.plot_id WHERE cc.season = 'rabi' AND p.district = 'Belgaum' AND cc.actual_yield IS NOT NULL"
+    }
+  ]
+}

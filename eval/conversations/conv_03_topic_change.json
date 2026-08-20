@@ -1,0 +1,21 @@
+{
+  "id": "conv_03_topic_change",
+  "description": "Yield then switch to field agents",
+  "turns": [
+    {
+      "user": "Total area of plots in Mysore",
+      "category": "first_turn",
+      "gold_sql": "SELECT SUM(p.area_hectares) AS total_area FROM plot p WHERE p.district = 'Mysore'"
+    },
+    {
+      "user": "How many field agents do we have?",
+      "category": "topic_change",
+      "gold_sql": "SELECT COUNT(*) AS agent_count FROM field_agent"
+    },
+    {
+      "user": "How many of them are in Belgaum?",
+      "category": "follow_up",
+      "gold_sql": "SELECT COUNT(*) AS agent_count FROM field_agent WHERE district = 'Belgaum'"
+    }
+  ]
+}

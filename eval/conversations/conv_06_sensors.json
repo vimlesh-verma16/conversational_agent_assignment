@@ -1,0 +1,21 @@
+{
+  "id": "conv_06_sensors",
+  "description": "Sensor anomalies style queries",
+  "turns": [
+    {
+      "user": "Average soil moisture for drip irrigated plots",
+      "category": "first_turn",
+      "gold_sql": "SELECT AVG(sr.value) AS avg_soil_moisture FROM sensor_reading sr JOIN plot p ON p.id = sr.plot_id WHERE sr.reading_type = 'soil_moisture' AND p.irrigation_type = 'drip'"
+    },
+    {
+      "user": "What about temperature instead?",
+      "category": "follow_up",
+      "gold_sql": "SELECT AVG(sr.value) AS avg_temperature FROM sensor_reading sr JOIN plot p ON p.id = sr.plot_id WHERE sr.reading_type = 'temperature' AND p.irrigation_type = 'drip'"
+    },
+    {
+      "user": "Break that down by district",
+      "category": "follow_up",
+      "gold_sql": "SELECT p.district, AVG(sr.value) AS avg_temperature FROM sensor_reading sr JOIN plot p ON p.id = sr.plot_id WHERE sr.reading_type = 'temperature' AND p.irrigation_type = 'drip' GROUP BY p.district ORDER BY p.district"
+    }
+  ]
+}

@@ -1,0 +1,22 @@
+{
+  "id": "conv_05_unanswerable",
+  "description": "Refuse out-of-schema then answerable question",
+  "turns": [
+    {
+      "user": "What will the weather forecast be next week for Mandya?",
+      "category": "unanswerable",
+      "expected_action": "refuse",
+      "gold_sql": null
+    },
+    {
+      "user": "How many active farmers are registered in Karnataka?",
+      "category": "first_turn",
+      "gold_sql": "SELECT COUNT(*) AS n FROM farmer WHERE state = 'Karnataka' AND is_active = TRUE"
+    },
+    {
+      "user": "And in Maharashtra?",
+      "category": "follow_up",
+      "gold_sql": "SELECT COUNT(*) AS n FROM farmer WHERE state = 'Maharashtra' AND is_active = TRUE"
+    }
+  ]
+}

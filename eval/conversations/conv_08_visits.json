@@ -1,0 +1,21 @@
+{
+  "id": "conv_08_visits",
+  "description": "Field visit outcomes",
+  "turns": [
+    {
+      "user": "Count completed field visits",
+      "category": "first_turn",
+      "gold_sql": "SELECT COUNT(*) AS n FROM field_visit WHERE outcome = 'completed'"
+    },
+    {
+      "user": "Break that down by agent name",
+      "category": "follow_up",
+      "gold_sql": "SELECT fa.name, COUNT(*) AS n FROM field_visit fv JOIN field_agent fa ON fa.id = fv.agent_id WHERE fv.outcome = 'completed' GROUP BY fa.name ORDER BY fa.name"
+    },
+    {
+      "user": "How many farmers do we have?",
+      "category": "topic_change",
+      "gold_sql": "SELECT COUNT(*) AS n FROM farmer"
+    }
+  ]
+}

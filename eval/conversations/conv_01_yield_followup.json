@@ -1,0 +1,21 @@
+{
+  "id": "conv_01_yield_followup",
+  "description": "Average yield Belgaum kharif, then Dharwad, then by crop",
+  "turns": [
+    {
+      "user": "Show me average yield in Belgaum last kharif",
+      "category": "first_turn",
+      "gold_sql": "SELECT AVG(cc.actual_yield) AS avg_yield FROM crop_cycle cc JOIN plot p ON p.id = cc.plot_id WHERE p.district = 'Belgaum' AND cc.season = 'kharif' AND cc.actual_yield IS NOT NULL"
+    },
+    {
+      "user": "What about Dharwad?",
+      "category": "follow_up",
+      "gold_sql": "SELECT AVG(cc.actual_yield) AS avg_yield FROM crop_cycle cc JOIN plot p ON p.id = cc.plot_id WHERE p.district = 'Dharwad' AND cc.season = 'kharif' AND cc.actual_yield IS NOT NULL"
+    },
+    {
+      "user": "Now break that down by crop",
+      "category": "follow_up",
+      "gold_sql": "SELECT cc.crop, AVG(cc.actual_yield) AS avg_yield FROM crop_cycle cc JOIN plot p ON p.id = cc.plot_id WHERE p.district = 'Dharwad' AND cc.season = 'kharif' AND cc.actual_yield IS NOT NULL GROUP BY cc.crop ORDER BY cc.crop"
+    }
+  ]
+}

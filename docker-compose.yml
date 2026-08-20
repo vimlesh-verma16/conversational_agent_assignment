@@ -1,0 +1,98 @@
+services:
+  postgres:
+    image: postgres:16
+    environment:
+      POSTGRES_USER: agri
+      POSTGRES_PASSWORD: agri
+      POSTGRES_DB: agri
+    ports:
+      - "5432:5432"
+    volumes:
+      - ./db/schema.sql:/docker-entrypoint-initdb.d/01_schema.sql:ro
+      - ./db/init-readonly.sql:/docker-entrypoint-initdb.d/02_readonly.sql:ro
+      - pgdata:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U agri -d agri"]
+      interval: 5s
+      timeout: 5s
+      retries: 20
+
+  seed:
+    image: python:3.11-slim
+    working_dir: /app
+    volumes:
+      - ./:/app
+    environment:
+      DATABASE_URL: postgresql://agri:agri@postgres:5432/agri
+      SENSOR_TARGET_ROWS: ${SENSOR_TARGET_ROWS:-2000000}
+    depends_on:
+      postgres:
+        condition: service_healthy
+    command: >
+      bash -c "pip install --no-cache-dir psycopg[binary] pandas openpyxl
+      && python db/seed.py"
+    restart: "no"
+
+  ollama:
+    image: ollama/ollama:latest
+    ports:
+      - "11434:11434"
+    volumes:
+      - ollama:/root/.ollama
+    healthcheck:
+      test: ["CMD", "ollama", "list"]
+      interval: 10s
+      timeout: 10s
+      retries: 30
+
+  ollama-init:
+    image: ollama/ollama:latest
+    depends_on:
+      - ollama
+    environment:
+      OLLAMA_HOST: http://ollama:11434
+    entrypoint: ["/bin/sh", "-c"]
+    command:
+      - |
+        echo "Waiting for Ollama API..."
+        i=0
+        until ollama list >/dev/null 2>&1; do
+          i=$$((i+1))
+          if [ $$i -gt 60 ]; then echo "Ollama not ready"; exit 1; fi
+          sleep 2
+        done
+        echo "Pulling qwen2.5-coder:7b (~4-5GB first run)..."
+        ollama pull qwen2.5-coder:7b
+        echo "Model ready."
+    restart: "no"
+
+  agent:
+    build:
+      context: .
+      dockerfile: Dockerfile
+    ports:
+      - "8501:8501"
+    environment:
+      DATABASE_URL: postgresql://agri:agri@postgres:5432/agri
+      READONLY_DATABASE_URL: postgresql://app_readonly:readonly@postgres:5432/agri
+      OLLAMA_HOST: http://ollama:11434
+      OLLAMA_MODEL: qwen2.5-coder:7b
+      LLM_TEMPERATURE: "0"
+      SQL_ROW_LIMIT: "500"
+      SQL_STATEMENT_TIMEOUT_MS: "15000"
+      SQL_MAX_RETRIES: "2"
+      PROMPT_VERSION: v1
+      USE_LLM_INTENT: "1"
+    depends_on:
+      postgres:
+        condition: service_healthy
+      seed:
+        condition: service_completed_successfully
+      ollama-init:
+        condition: service_completed_successfully
+    volumes:
+      - ./:/app
+
+volumes:
+  pgdata:
+  ollama:

@@ -1,0 +1,158 @@
+Overview
+As an AI Engineer, your task is to build a conversational text-to-SQL agent - a system that
+lets a non-technical user ask questions about an agricultural database in plain English, across a
+back-and-forth conversation, and get correct answers.Philips
+We run advisory services for farmers. Field teams, agronomists, and operations staff constantly
+need answers from our database - yield comparisons, sensor anomalies, agent coverage - and
+none of them write SQL. The database schema is provided; you do not need to design it.
+There are two hard constraints that define this exercise.
+First: it must be conversational. Users do not ask one well-formed question. They ask a
+vague one, then refine it, then change their mind, then ask something unrelated. Handling a
+single question correctly is table stakes; handling turn four of a conversation correctly is the
+exercise.
+Second: you must use a small language model. No hosted frontier model at inference time.
+This is deliberate - we want to see engineering, not API access. A 7B model prompted naively
+will perform poorly on this task. Closing that gap is what we are evaluating.
+Design your own approach. The sections below describe required behaviour and constraints,
+not an architecture. How you structure the pipeline, what you put in context, how you represent
+conversation state, and which techniques you reach for are all yours to decide and defend.
+Tasks
+1. Model & Environment Constraints
+- Use an open-weights model of 8B parameters or fewer, running locally (Ollama,
+llama.cpp, vLLM, LM Studio - your choice). Quantization is allowed and encouraged.
+- No hosted frontier models at inference time. No GPT, Claude, Gemini, or similar in
+the runtime path.
+- You may use a frontier model offline to help author your evaluation set or generate gold
+SQL. If you do, disclose it in the README.
+- State clearly in the README: model name, parameter count, quantization, runtime, and
+the hardware you ran on.
+- The system must run end-to-end on a developer laptop. If you used a GPU, note the
+minimum viable configuration.
+2. The Database
+You are given a PostgreSQL schema with seven tables and seeded data:
+
+None
+farmer (id, name, district, state, registered_on, is_active)
+plot (id, farmer_id, area_hectares, soil_type, district,
+irrigation_type)
+crop_cycle (id, plot_id, crop, season, sown_date, harvest_date,
+expected_yield, actual_yield, status)
+sensor_reading (id, plot_id, reading_type, value, recorded_at)
+advisory (id, plot_id, issued_at, category, severity, acknowledged_at)
+field_agent (id, name, district, joined_on)
+field_visit (id, plot_id, agent_id, visited_at, outcome, notes)
+
+The schema is small, but it is not simple. Column comments document units and enum values
+where a real database would. Everything else - including places where the obvious query gives
+a subtly wrong answer - you are expected to discover by reading the schema and the data.
+sensor_reading contains roughly 2 million rows. Query shape matters.
+3. Single-Turn Query Generation
+Given a natural language question, produce and execute correct SQL.
+- Support questions spanning simple filters through multi-table joins, aggregations, time
+bucketing, and window functions
+- Return both the result and the SQL you generated - the SQL is part of the answer, not
+an implementation detail
+- Where a question is answerable but the model produces invalid SQL, see Task 5
+Naive zero-shot prompting of a small model will not get you far here. The gap between that
+baseline and your final system is the substance of this exercise, and Task 6 asks you to
+measure it.
+4. Conversational Handling
+This is the centre of the assignment. The agent must handle a session, not a question.
+Required behaviours:
+- Reference resolution - "Show me average yield in Belgaum last kharif" → "What about
+Dharwad?" → "Now break that down by crop"
+- Refinement vs. reset - "Only irrigated plots" narrows the previous query; "How many
+field agents do we have?" starts a new topic. Distinguishing these correctly is the hard
+part.
+
+- Correction - "No, I meant rabi, not kharif" must amend the previous query rather than
+restart the conversation.
+- Clarification - on a genuinely ambiguous question, ask the user. Then use their answer,
+and do not ask the same thing again later in the session.
+- Bounded context - context from six turns ago must not leak into an unrelated question.
+You may represent conversation state however you like. The README must explain what you
+carry forward, what you discard, and how you decide - that reasoning matters more to us
+than the mechanism.
+5. Execution, Self-Correction & Guardrails
+- Execute generated SQL against the database, catch errors, and attempt recovery with a
+bounded retry loop. Failing gracefully beats returning broken SQL.
+- Guardrails must be enforced outside the model. A prompt asking the model to only
+write SELECT statements scores zero. We expect a read-only database role, statement
+parsing or allowlisting, a row cap, and a query timeout.
+- Refusal - a question that cannot be answered from this schema must produce a refusal,
+not a hallucinated column name. Confident wrong answers are the worst possible failure
+mode for this product.
+6. Evaluation Harness
+Carries the most weight of any section. Build a harness that runs reproducibly with one
+command.
+- At least 15 labelled conversations, 3–5 turns each, with gold SQL for every turn. We
+provide 5 examples to establish the format; the rest are yours to author.
+- Execution accuracy - run gold and generated SQL, compare result sets. String
+comparison of SQL is not acceptable. Handle row ordering and column aliasing.
+- Report per-turn accuracy and full-conversation accuracy (every turn correct) as
+separate numbers.
+- Report a category breakdown: first-turn questions, follow-ups, corrections, ambiguous
+questions, unanswerable questions.
+- Report a baseline comparison - your chosen model, zero-shot, no engineering, against
+your final system. Show the delta your work produced.
+- Report latency (p50 and p95) and token counts per turn.
+- Failure analysis - pick three failures, diagnose the root cause, and say what you would
+do about them.
+Do not tune toward a target accuracy number. Report honestly; we are reading your
+methodology, not chasing a threshold.
+7. Interface
+
+A minimal chat UI (any framework, or a well-built terminal interface).
+- Conversation history, with the generated SQL visible for every turn
+- Result table, and a clear indication when a query was retried, refused, or clarified
+- Some visibility into the conversation state the agent is actually using
+- Handle loading, empty, and error states explicitly
+This is not a design exercise. It should work and be legible.
+Out of Scope
+Do not build: fine-tuning or training of any kind, vector databases, RAG over documents,
+multi-database support, authentication, charting, streaming responses, or deployment tooling.
+We are not looking for a particular accuracy number, a particular framework, or a particular
+model. Frameworks (LangChain, LlamaIndex, DSPy, and similar) are permitted, but if you use
+one the README must explain what it does for you and what you would lose without it.
+Deliverables
+1. Codebase in any language of your choice implementing the agent described above:
+- Clear separation between prompt/context construction, model invocation, SQL
+execution, and conversation state
+- Prompts versioned and stored as artifacts, not inline f-strings
+- Deterministic where it can be - the evaluation harness must produce the same
+numbers on repeated runs
+- Code should be clean, documented, and testable
+2. Unit tests for core logic (conversation state handling, SQL validation and guardrails,
+result-set comparison, retry logic)
+3. Unit test coverage
+4. Docker setup:
+- docker-compose up brings up the database, the model runtime, the agent, and
+the interface with no manual steps
+- Document the expected first-run model download time and size
+5. Evaluation set:
+- Your 15+ labelled conversations, in the provided format, committed to the
+repository
+- One command runs the full harness and emits the report described in Task 6
+6. Documentation:
+- README with:
+- Setup & run instructions, including hardware requirements
+- Overview of architecture and the lifecycle of a single turn from user input
+to answer
+
+- Design decisions and trade-offs: how you construct context, how you
+represent and reset conversation state, what techniques you used to
+compensate for the model's size, your guardrail strategy, and what you
+would do differently with more time
+- Model card: name, size, quantization, runtime, hardware
+- The evaluation report from Task 6, including the baseline comparison and failure
+analysis
+7. Submission:
+- Push your code and evaluation set to a public GitHub repository
+- Include a short demo video showing:
+- A multi-turn conversation with at least one follow-up, one correction, and
+one topic change
+- An ambiguous question triggering a clarification, and the answer being
+used
+- An unanswerable question being refused
+- A destructive query being blocked
+- The evaluation harness running

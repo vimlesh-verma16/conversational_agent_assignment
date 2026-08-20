@@ -1,0 +1,21 @@
+{
+  "id": "conv_11_status",
+  "description": "Crop cycle status filters",
+  "turns": [
+    {
+      "user": "How many harvested crop cycles are there?",
+      "category": "first_turn",
+      "gold_sql": "SELECT COUNT(*) AS n FROM crop_cycle WHERE status = 'H'"
+    },
+    {
+      "user": "Only for wheat",
+      "category": "follow_up",
+      "gold_sql": "SELECT COUNT(*) AS n FROM crop_cycle WHERE status = 'H' AND crop = 'wheat'"
+    },
+    {
+      "user": "What about failed cycles for wheat?",
+      "category": "follow_up",
+      "gold_sql": "SELECT COUNT(*) AS n FROM crop_cycle WHERE status = 'F' AND crop = 'wheat'"
+    }
+  ]
+}

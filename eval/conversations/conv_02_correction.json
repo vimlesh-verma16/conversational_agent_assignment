@@ -1,0 +1,21 @@
+{
+  "id": "conv_02_correction",
+  "description": "Kharif then correct to rabi",
+  "turns": [
+    {
+      "user": "Average actual yield for paddy in Mandya during kharif",
+      "category": "first_turn",
+      "gold_sql": "SELECT AVG(cc.actual_yield) AS avg_yield FROM crop_cycle cc JOIN plot p ON p.id = cc.plot_id WHERE p.district = 'Mandya' AND cc.crop = 'paddy' AND cc.season = 'kharif' AND cc.actual_yield IS NOT NULL"
+    },
+    {
+      "user": "No, I meant rabi, not kharif",
+      "category": "correction",
+      "gold_sql": "SELECT AVG(cc.actual_yield) AS avg_yield FROM crop_cycle cc JOIN plot p ON p.id = cc.plot_id WHERE p.district = 'Mandya' AND cc.crop = 'paddy' AND cc.season = 'rabi' AND cc.actual_yield IS NOT NULL"
+    },
+    {
+      "user": "Only irrigated plots",
+      "category": "follow_up",
+      "gold_sql": "SELECT AVG(cc.actual_yield) AS avg_yield FROM crop_cycle cc JOIN plot p ON p.id = cc.plot_id WHERE p.district = 'Mandya' AND cc.crop = 'paddy' AND cc.season = 'rabi' AND p.irrigation_type <> 'rainfed' AND cc.actual_yield IS NOT NULL"
+    }
+  ]
+}

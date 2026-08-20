@@ -1,0 +1,21 @@
+{
+  "id": "conv_13_multi_join",
+  "description": "Farmer-plot-crop joins",
+  "turns": [
+    {
+      "user": "How many plots are owned by active farmers in Belgaum?",
+      "category": "first_turn",
+      "gold_sql": "SELECT COUNT(*) AS n FROM plot p JOIN farmer f ON f.id = p.farmer_id WHERE f.is_active = TRUE AND p.district = 'Belgaum'"
+    },
+    {
+      "user": "What about Dharwad?",
+      "category": "follow_up",
+      "gold_sql": "SELECT COUNT(*) AS n FROM plot p JOIN farmer f ON f.id = p.farmer_id WHERE f.is_active = TRUE AND p.district = 'Dharwad'"
+    },
+    {
+      "user": "List distinct crops grown on those Dharwad plots",
+      "category": "follow_up",
+      "gold_sql": "SELECT DISTINCT cc.crop FROM crop_cycle cc JOIN plot p ON p.id = cc.plot_id JOIN farmer f ON f.id = p.farmer_id WHERE f.is_active = TRUE AND p.district = 'Dharwad' ORDER BY cc.crop"
+    }
+  ]
+}
