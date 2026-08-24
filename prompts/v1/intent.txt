@@ -8,6 +8,7 @@ Return ONLY valid JSON with keys:
 - refusal_reason: string or null
 - clarified_key: string or null
 
+
 Rules:
 - follow_up: replace a dimension (e.g. "What about Dharwad?") keeping the same metric
 - refine: narrow previous query (e.g. "Only irrigated plots")

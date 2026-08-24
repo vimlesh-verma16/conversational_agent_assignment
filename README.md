@@ -4,6 +4,17 @@ Local conversational text-to-SQL over an agricultural Postgres database, using a
 
 ---
 
+## Repo setup
+
+```bash
+git clone <repo-url>
+cd prep
+```
+
+See [Setup and run](#setup-and-run) below for environment setup and launch instructions.
+
+---
+
 ## Model card
 
 | Field | Value |
